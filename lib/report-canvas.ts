@@ -1,11 +1,11 @@
 import {grade, gradeClass, type Chart, type ScoreRecord, type ChallengeEntry} from './game.ts';
 import {drawChallengePlaque} from './report-plaque.ts';
 import {cancelled, loadReportFonts, loadReportImages, type ReportImages} from './report-assets.ts';
-import {REPORT_WIDTH, REPORT_HEIGHTS, REPORT_CARD, makeReportModel, reportSlots, reportSize, layoutTitle, fitSingleLine, numberLayout, coverCrop, type ReportMode, type ReportScale, type ReportModel} from './report-layout.ts';
+import {REPORT_WIDTH, REPORT_HEIGHTS, REPORT_CARD, REPORT_HEADER, makeReportModel, reportSlots, reportSize, layoutTitle, fitSingleLine, numberLayout, coverCrop, type ReportMode, type ReportScale, type ReportModel} from './report-layout.ts';
 
 export type ReportOptions = {mode?:ReportMode;scale?:ReportScale;watermark?:boolean;signal?:AbortSignal;onProgress?:(message:string)=>void};
 export type ReportResult = {blob:Blob;width:number;height:number;mode:ReportMode;scale:ReportScale;warnings:string[]};
-type CanvasOptions = {mode:ReportMode;scale:ReportScale;watermark:boolean;numericFont?:string};
+type CanvasOptions = {mode:ReportMode;scale:ReportScale;watermark:boolean;numericFont?:string;challengeFont?:string};
 const TEXT_FONT='Arial, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
 const NUMERIC_FONT='"Barlow Condensed", Arial, sans-serif';
 
@@ -35,14 +35,25 @@ export function renderReportCanvas(canvas:HTMLCanvasElement,model:ReportModel,im
   ctx.strokeStyle='#85e2bb0c';
   for(let i=-2200;i<2200;i+=100){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+REPORT_HEIGHTS.full,REPORT_HEIGHTS.full);ctx.stroke();}
 
-  if(model.plaque)drawChallengePlaque(ctx,model.plaque.color,model.plaque.level,65,17,156,88);
+  const {challenge:challengeBox,rks:rksBox,player:playerBox,notes:notesBox}=REPORT_HEADER;
+  if(model.plaque)drawChallengePlaque(ctx,model.plaque.color,model.plaque.level,challengeBox.x,challengeBox.y,challengeBox.width,challengeBox.height,options.challengeFont);
   else{ctx.fillStyle='#b2c7c0';font(17);ctx.fillText('課題未設定',80,76);}
-  ctx.beginPath();ctx.moveTo(62,110);ctx.lineTo(239,110);ctx.lineTo(230,145);ctx.lineTo(53,145);ctx.closePath();ctx.fillStyle='#eef6f1';ctx.fill();
-  number(model.ranking.rks.toFixed(4),146,136,165,28,24,'center',700,'#13251f');
-  const username=fitSingleLine(model.username,1165,47,32,(value,size)=>measure(value,size,700));
-  ctx.fillStyle='#f5faf8';font(username.size,700);ctx.fillText(username.text,270,96);
-  ctx.fillStyle='#b2c7bf';font(16);ctx.fillText('RANKING SCORE / B27 + φ3',272,131);
-  ctx.fillStyle='#aec6bc';font(16,500);ctx.fillText('P3 取最高定數的 3 張 AP；可與 B27 重複計入，總 RKS 固定除以 30。',55,160);
+  ctx.beginPath();ctx.moveTo(rksBox.x+9,rksBox.y);ctx.lineTo(rksBox.x+rksBox.width,rksBox.y);ctx.lineTo(rksBox.x+rksBox.width-9,rksBox.y+rksBox.height);ctx.lineTo(rksBox.x,rksBox.y+rksBox.height);ctx.closePath();ctx.fillStyle='#eef6f1';ctx.fill();
+  const rksMetrics=number(model.ranking.rks.toFixed(4),rksBox.x+rksBox.width/2,rksBox.y+36,172,38,34,'center',700,'#13251f');
+
+  // A bounded player frame keeps long names separate from both left badges and notes.
+  const {x:px,y:py,width:pw,height:ph}=playerBox;
+  ctx.beginPath();ctx.moveTo(px+12,py);ctx.lineTo(px+pw,py);ctx.lineTo(px+pw,py+ph-12);ctx.lineTo(px+pw-12,py+ph);ctx.lineTo(px,py+ph);ctx.lineTo(px,py+12);ctx.closePath();
+  ctx.fillStyle='#0d2128b3';ctx.fill();ctx.strokeStyle='#91d7bf80';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#a8d7c6';font(13,700);ctx.fillText('PLAYER',px+28,py+25);
+  const username=fitSingleLine(model.username,pw-56,47,28,(value,size)=>measure(value,size,700));
+  font(username.size,700);const nameBounds=ctx.measureText(username.text),nameBaseline=py+78;
+  ctx.save();ctx.beginPath();ctx.rect(px+24,py+32,pw-48,ph-46);ctx.clip();
+  ctx.fillStyle='#f5faf8';ctx.fillText(username.text,px+28,nameBaseline);ctx.restore();
+  const headerMetrics={player:{...username,left:px+28,right:px+28+nameBounds.width,top:nameBaseline-nameBounds.actualBoundingBoxAscent,bottom:nameBaseline+nameBounds.actualBoundingBoxDescent},rks:rksMetrics};
+  ctx.fillStyle='#b8d4c9';font(16,600);ctx.fillText('RANKING SCORE / B27 + φ3',notesBox.x,notesBox.y+14);
+  ctx.fillStyle='#aec6bc';font(16,500);
+  ['P3 取最高定數的 3 張 AP','可與 B27 重複計入','總 RKS 固定除以 30'].forEach((line,i)=>ctx.fillText(line,notesBox.x,notesBox.y+40+i*26));
 
   function section(title:string,subtitle:string,y:number) {
     ctx.fillStyle='#b8f1d7';font(22,700);ctx.fillText(title,55,y);
@@ -108,7 +119,7 @@ export function renderReportCanvas(canvas:HTMLCanvasElement,model:ReportModel,im
   }
   if(options.watermark){ctx.textAlign='center';ctx.fillStyle='#abcfc0';font(15,700);ctx.fillText('PHI VAULT  /  EVERY BREAKTHROUGH, ARCHIVED.',750,baseHeight-25);}
   ctx.restore();
-  return {width,height,cards:audit};
+  return {width,height,header:headerMetrics,cards:audit};
 }
 
 function encodePng(canvas:HTMLCanvasElement,signal?:AbortSignal):Promise<Blob> {
@@ -142,7 +153,7 @@ export async function createReport(username:string,records:ScoreRecord[],charts:
   const canvas=document.createElement('canvas');
   try {
     options.onProgress?.('繪製成績卡片…');cancelled(options.signal);
-    const {width,height}=renderReportCanvas(canvas,model,assets.images,{mode,scale,watermark:options.watermark??true,numericFont:fontReady?NUMERIC_FONT:'Arial, sans-serif'});
+    const {width,height}=renderReportCanvas(canvas,model,assets.images,{mode,scale,watermark:options.watermark??true,numericFont:fontReady?NUMERIC_FONT:'Arial, sans-serif',challengeFont:fontReady?undefined:'Arial, sans-serif'});
     options.onProgress?.('正在生成高解析 PNG…');
     const blob=await encodePng(canvas,options.signal);cancelled(options.signal);
     return {blob,width,height,mode,scale,warnings};

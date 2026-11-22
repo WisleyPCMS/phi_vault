@@ -39,7 +39,8 @@ test('cancelling image loading rejects instead of returning a partial success',a
 test('font loading waits for all required weights and falls back on failure or deadline',async()=>{
   const requested=[];
   assert.equal(await loadReportFonts(undefined,{load:async font=>{requested.push(font);return [{}];}}),true);
-  assert.equal(requested.length,3);assert.ok(requested.some(x=>x.startsWith('800')));
+  assert.equal(requested.length,4);assert.ok(requested.some(x=>x.startsWith('800')));
+  assert.ok(requested.some(x=>x.includes('300')&&x.includes('Vault Challenge')));
   assert.equal(await loadReportFonts(undefined,{load:async()=>[]}),false);
   assert.equal(await loadReportFonts(undefined,{load:()=>{throw new Error('unavailable');}}),false);
   assert.equal(await loadReportFonts(undefined,{load:()=>new Promise(()=>{})},20),false);

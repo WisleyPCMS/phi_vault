@@ -5,7 +5,7 @@
 - B27 + φ3、前六筆 Overflow、RKS 四位小數。
 - 最佳分數與 ACC 分別保留，FC/AP、課題模式與彩色牌子。
 - 搜尋曲目、自訂譜面、上傳個人曲繪、PNG 成績圖、JSON/CSV 匯出和 JSON 合併還原。
-- 327 首曲目 / 1,037 張譜面的內建資料快照；曲繪在 `public/illustrations`，曲目、難度和定數在 `data/catalog.json`。
+- Phigros 4.1.0：329 首曲目 / 1,045 張譜面的內建資料快照；曲繪在 `public/illustrations`，曲目、難度和定數在 `data/catalog.json`。
 
 ## 成績圖匯出
 
@@ -17,6 +17,8 @@
 | 社群分享 | 1500 × 1800 | 3000 × 3600 | P3、B27 |
 
 兩種模式共用同一套排名結果及卡片繪製程式，P3 和 B27 可以重複收錄同一張 AP 譜面。長曲名只在繪圖時縮放、換行或省略，原始名稱不變。IN 使用紅色資訊標籤，AT 使用黑色；分數及 ACC 使用隨網站提供的數字字體與固定數字欄寬。
+
+圖片上方保留左側課題牌及放大的四位小數 RKS，中間以獨立外框顯示玩家名稱，P3／B27 說明位於右上角。課題數字使用隨網站提供的 Exo Light 數字子集字體，不需要外部字體服務。
 
 匯出會等待字體和曲繪解碼，限制圖片並行載入及等待時間。缺少曲繪時使用預設封面，字體逾時則重新按備用字體量測，並在預覽顯示提示。生成中可取消；裝置記憶體不足時可改用標準解析度。公開跨來源曲繪必須允許 CORS。
 
@@ -102,7 +104,15 @@ node tests/transfer-integration.mjs
 
 ## 資料來源
 
+4.1.0 新增 OMG、STARGAZERS，以及 Inverted World AT；既有譜面 ID 和定數不變。資料與曲繪版本固定記錄在 `data/catalog.json` 的 `sourceRef`、`artworkSourceRef`，避免同步到錯誤版本：
+
+```sh
+node scripts/sync-catalog.mjs --info-ref 0635430187de4b80f3b12b8b6e848589a2197301 --artwork-ref 7e266ea5a56a7e92764511046998841824696d14 --expected-version 4.1.0
+```
+
 曲目和內建曲繪：[Phigros Resource](https://github.com/7aGiven/Phigros_Resource)。曲繪版權屬於各原作者。
 RKS 參考：[phi-plugin](https://github.com/Catrong/phi-plugin/blob/main/model/game/fCompute.js)。本網站為非官方玩家工具。
 
 Barlow Condensed 字體：[Google Fonts 原始碼](https://github.com/google/fonts/tree/main/ofl/barlowcondensed)，授權見 `public/fonts/OFL.txt`。
+
+Vault Challenge Light 課題數字字體衍生自 [Exo](https://github.com/google/fonts/tree/main/ofl/exo)，固定為 300 字重並只保留空格與 0–9，重新命名為 Vault Challenge；授權見 `public/fonts/Exo-OFL.txt`。字體處理使用 FontTools，網站執行時不需要該工具。

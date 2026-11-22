@@ -1,11 +1,21 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {rankRecords} from '../lib/game.ts';
-import {reportSize,makeReportModel,reportSlots,layoutTitle,ellipsize,numberLayout,coverCrop,graphemes} from '../lib/report-layout.ts';
+import {reportSize,makeReportModel,reportSlots,layoutTitle,ellipsize,numberLayout,coverCrop,graphemes,REPORT_HEADER} from '../lib/report-layout.ts';
 
 const measure=(text,size=18)=>graphemes(text).length*size*.6;
 const charts=Array.from({length:40},(_,i)=>({id:String(i),songId:String(i),title:'Original title '+i,artist:'test',artwork:'/test.webp',difficulty:i%2?'AT':'IN',constant:20-i*.1,level:19}));
 const records=charts.map(c=>({chartId:c.id,score:1000000,acc:100,status:'AP',updatedAt:1}));
+
+test('header reserves separate columns for the left badges, player frame and right notes',()=>{
+  const {challenge,rks,player,notes}=REPORT_HEADER;
+  assert.ok(challenge.x+challenge.width<player.x);
+  assert.ok(rks.x+rks.width<player.x);
+  assert.ok(player.x+player.width<notes.x);
+  assert.ok(notes.x+notes.width<=1450);
+  for(const box of Object.values(REPORT_HEADER))assert.ok(box.y+box.height<170);
+  assert.ok(rks.height>=47);
+});
 
 test('both modes retain the same ranking, fixed slots, AP duplication and input data',()=>{
   const before=JSON.stringify({charts,records});

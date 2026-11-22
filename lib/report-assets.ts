@@ -48,7 +48,8 @@ export async function loadReportFonts(signal?:AbortSignal,fontSet:FontFaceSet|un
     const finish=(value:boolean)=>{if(settled)return;settled=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);resolve(value);};
     const abort=()=>{if(settled)return;settled=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);reject(new DOMException('已取消生成成績圖','AbortError'));};
     const timer=setTimeout(()=>finish(false),timeout);signal?.addEventListener('abort',abort,{once:true});
-    Promise.all([600,700,800].map(weight=>Promise.resolve().then(()=>fontSet.load(`${weight} 40px "Barlow Condensed"`,'0123456789.%VSφ'))))
+    const fonts=[...[600,700,800].map(weight=>({font:`${weight} 40px "Barlow Condensed"`,text:'0123456789.%VSφ'})),{font:'300 84px "Vault Challenge"',text:'0123456789'}];
+    Promise.all(fonts.map(({font,text})=>Promise.resolve().then(()=>fontSet.load(font,text))))
       .then(faces=>finish(faces.every(face=>face.length>0)),()=>finish(false));
   });
 }

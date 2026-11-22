@@ -4,6 +4,12 @@ export type ReportMode = 'full' | 'social';
 export type ReportScale = 1 | 2;
 export const REPORT_WIDTH = 1500;
 export const REPORT_CARD = {width:446, height:126, columnGap:27, rowStep:148, left:55, titleLeft:211, textRight:428};
+export const REPORT_HEADER = {
+  challenge:{x:65,y:17,width:156,height:88},
+  rks:{x:53,y:111,width:190,height:47},
+  player:{x:270,y:34,width:650,height:118},
+  notes:{x:965,y:44,width:480,height:100},
+};
 export const REPORT_HEIGHTS:Record<ReportMode,number> = {full:2160, social:1800};
 export const REPORT_MODE_LABELS:Record<ReportMode,string> = {full:'完整長圖', social:'社群分享版'};
 export type ReportModel = ReturnType<typeof makeReportModel>;

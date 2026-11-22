@@ -8,7 +8,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import sharp from 'sharp';
 import {rankRecords,grade} from '../lib/game.ts';
-import {makeReportModel,reportSlots,REPORT_CARD} from '../lib/report-layout.ts';
+import {makeReportModel,reportSlots,REPORT_CARD,REPORT_HEADER} from '../lib/report-layout.ts';
+import {drawChallengePlaque} from '../lib/report-plaque.ts';
 import {renderReportCanvas,createReport} from '../lib/report-canvas.ts';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -17,6 +18,7 @@ if(!input)throw new Error('Usage: node scripts/render-report-qa.mjs backup.json 
 const {createCanvas,Image,GlobalFonts,loadImage}=await import(pathToFileURL(path.resolve(root,modulePath)).href);
 const out=path.resolve(root,output);await mkdir(out,{recursive:true});
 for(const weight of ['Regular','Medium','SemiBold','Bold','ExtraBold'])GlobalFonts.registerFromPath(path.join(root,'public/fonts/BarlowCondensed-'+weight+'.ttf'),'Barlow Condensed');
+assert.ok(GlobalFonts.registerFromPath(path.join(root,'public/fonts/VaultChallenge-Light.ttf'),'Vault Challenge'),'challenge font registered');
 if(process.platform==='win32')for(const font of ['msjh.ttc','msjhbd.ttc'])GlobalFonts.registerFromPath(path.join(process.env.WINDIR||'C:/Windows','Fonts',font));
 const bytes=await readFile(path.resolve(input)),inputHash=createHash('sha256').update(bytes).digest('hex');
 const backup=JSON.parse(bytes),catalog=JSON.parse(await readFile(path.join(root,'data/catalog.json'),'utf8'));
@@ -39,6 +41,7 @@ const results=[],pngs=new Map();
 for(const mode of ['full','social'])for(const scale of [1,2]){
   const canvas=createCanvas(1,1),audit=renderReportCanvas(canvas,model,images,{mode,scale,watermark:true});
   assert.equal(audit.cards.length,mode==='full'?36:30);
+  assertHeader(audit.header);
   for(const card of audit.cards){
     assert.ok(card.x>=0&&card.y>=0&&card.x+446<=1500&&card.y+126<=(mode==='full'?2160:1800));
     if(card.title){assert.ok(card.title.widths.every(width=>width<=217+.001));assert.ok(card.title.lines.length<=2);assert.ok(card.title.top>=5&&card.title.bottom<=52,card.label+' title is vertically clipped');}
@@ -60,6 +63,22 @@ for(const scale of [1,2]){
   comparisons.push({scale,maxDifference,differentChannels});
 }
 await sharp(pngs.get('full-2')).resize({width:750}).png().toFile(path.join(out,'full-preview-750.png'));
+await sharp(pngs.get('full-2')).extract({left:0,top:0,width:3000,height:344}).png().toFile(path.join(out,'header-3000.png'));
+function assertHeader(header){
+  const {player,rks}=REPORT_HEADER;
+  assert.ok(header.player.left>=player.x+24&&header.player.right<=player.x+player.width-24,'name crosses frame');
+  assert.ok(header.player.top>=player.y+32&&header.player.bottom<=player.y+player.height-14,'name is vertically clipped');
+  assert.ok(header.rks.left>=rks.x+9&&header.rks.right<=rks.x+rks.width-9,'RKS crosses plaque');
+  assert.ok(header.rks.size>=34,'RKS text was not enlarged');
+}
+// Derived QA models only: no score or account records are changed.
+for(const username of ['BaconCliff','中文玩家名字'.repeat(8),'W'.repeat(50)]){
+  for(const scale of [1,2])assertHeader(renderReportCanvas(createCanvas(1,1),{...model,username},images,{mode:'social',scale,watermark:false}).header);
+}
+const badges=createCanvas(930,150),badgeContext=badges.getContext('2d');
+badgeContext.fillStyle='#0d181f';badgeContext.fillRect(0,0,930,150);
+['white','green','blue','red','gold','rainbow'].forEach((color,i)=>drawChallengePlaque(badgeContext,color,i===5?3:48,i*155+8,20,140,100));
+await writeFile(path.join(out,'challenge-colors.png'),badges.toBuffer('image/png'));
 const fullSlots=reportSlots(model,'full'),focus=['P1','P3','#1','#12','#15','#26','#27','#28','#33'];
 const panels=[];
 for(const [i,label] of focus.entries()){
