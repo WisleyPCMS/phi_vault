@@ -5,15 +5,30 @@ import sharp from 'sharp';
 
 const root=new URL('../',import.meta.url),catalog=JSON.parse(readFileSync(new URL('data/catalog.json',root),'utf8'));
 
-test('4.1.0 songs and Inverted World AT match the pinned resource constants',()=>{
+test('earlier added songs and Inverted World AT retain their known constants',()=>{
   const expected=[['OMG.DopamnevszEnsEn',[3.5,8.6,15.2]],['STARGAZERS.proxime',[5.5,11.4,16.3,17.3]],['InvertedWorld.ARForest',[5.5,11.2,15.5,16.5]]];
   for(const [id,constants] of expected){
     const song=catalog.songs.find(s=>s.id===id);assert.ok(song,id);
     assert.deepEqual(song.charts.map(c=>c.constant),constants);
     assert.deepEqual(song.charts.map(c=>c.difficulty),['EZ','HD','IN','AT'].slice(0,constants.length));
   }
-  assert.equal(catalog.version,'4.1.0');
-  assert.equal(catalog.sourceRef,'0635430187de4b80f3b12b8b6e848589a2197301');
+});
+
+test('4.2.0 Rizline songs match the pinned chart constants and artists',()=>{
+  const expected=[
+    ['WrittenLines.Iris','Written Lines','Iris',[4.5,9.5,14.7]],
+    ['PierrotFixer.ルゼ','Pierrot Fixer','ルゼ',[5.5,12.8,16.6]],
+    ['NeverSayGoodbye.黒魔','Never Say Goodbye','黒魔',[6.5,12.3,16.4,17.4]],
+  ];
+  for(const [id,title,artist,constants] of expected){
+    const song=catalog.songs.find(s=>s.id===id);assert.ok(song,id);
+    assert.equal(song.title,title);assert.equal(song.artist,artist);
+    assert.deepEqual(song.charts.map(c=>c.constant),constants);
+    assert.deepEqual(song.charts.map(c=>c.difficulty),['EZ','HD','IN','AT'].slice(0,constants.length));
+  }
+  assert.equal(catalog.version,'4.2.0');
+  assert.equal(catalog.sourceRef,'166fc4eacbb45f916c268077a796e118b5cc178b');
+  assert.equal(catalog.artworkSourceRef,'02504f48c0f6cb56a009ab8cee18b6ea5485c0f0');
 });
 
 test('catalog IDs are unique, chart references valid, and all cover assets exist',()=>{
@@ -28,11 +43,11 @@ test('catalog IDs are unique, chart references valid, and all cover assets exist
       assert.equal(chart.level,Math.floor(chart.constant));
     }
   }
-  assert.equal(songs.size,329);assert.equal(charts.size,1045);
+  assert.equal(songs.size,332);assert.equal(charts.size,1055);
 });
 
-test('new 4.1.0 cover images decode with a useful resolution',async()=>{
-  for(const id of ['OMG.DopamnevszEnsEn','STARGAZERS.proxime']){
+test('4.1.0 and 4.2.0 cover images decode with a useful resolution',async()=>{
+  for(const id of ['OMG.DopamnevszEnsEn','STARGAZERS.proxime','WrittenLines.Iris','PierrotFixer.ルゼ','NeverSayGoodbye.黒魔']){
     const song=catalog.songs.find(s=>s.id===id),metadata=await sharp(readFileSync(new URL('public'+song.artwork,root))).metadata();
     assert.equal(metadata.format,'webp');assert.ok(metadata.width>=512&&metadata.height>=256);
   }

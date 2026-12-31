@@ -5,7 +5,7 @@
 - B27 + φ3、前六筆 Overflow、RKS 四位小數。
 - 最佳分數與 ACC 分別保留，FC/AP、課題模式與彩色牌子。
 - 搜尋曲目、自訂譜面、上傳個人曲繪、PNG 成績圖、JSON/CSV 匯出和 JSON 合併還原。
-- Phigros 4.1.0：329 首曲目 / 1,045 張譜面的內建資料快照；曲繪在 `public/illustrations`，曲目、難度和定數在 `data/catalog.json`。
+- Phigros 4.2.0：332 首曲目 / 1,055 張譜面的內建資料快照；曲繪在 `public/illustrations`，曲目、難度和定數在 `data/catalog.json`。
 
 ## 成績圖匯出
 
@@ -104,10 +104,10 @@ node tests/transfer-integration.mjs
 
 ## 資料來源
 
-4.1.0 新增 OMG、STARGAZERS，以及 Inverted World AT；既有譜面 ID 和定數不變。資料與曲繪版本固定記錄在 `data/catalog.json` 的 `sourceRef`、`artworkSourceRef`，避免同步到錯誤版本：
+4.2.0 新增 Rizline 聯動曲 Written Lines、Pierrot Fixer、Never Say Goodbye，共 10 張譜面（包含 Never Say Goodbye AT 17.4）；既有譜面 ID 和定數不變。資料與曲繪版本固定記錄在 `data/catalog.json` 的 `sourceRef`、`artworkSourceRef`，避免同步到錯誤版本：
 
 ```sh
-node scripts/sync-catalog.mjs --info-ref 0635430187de4b80f3b12b8b6e848589a2197301 --artwork-ref 7e266ea5a56a7e92764511046998841824696d14 --expected-version 4.1.0
+node scripts/sync-catalog.mjs --info-ref 166fc4eacbb45f916c268077a796e118b5cc178b --artwork-ref 02504f48c0f6cb56a009ab8cee18b6ea5485c0f0 --expected-version 4.2.0
 ```
 
 曲目和內建曲繪：[Phigros Resource](https://github.com/7aGiven/Phigros_Resource)。曲繪版權屬於各原作者。
